@@ -1,54 +1,61 @@
-# Barista Express AI Assistant (Single-Product RAG Chatbot)
+# Laptop RAG Chatbot 💻
 
-A local Retrieval-Augmented Generation (RAG) chatbot focused on the **Breville Barista Express (BES870XL) espresso machine**. This system leverages an assembled corpus (specs, manuals, FAQs, and reviews), utilizes **ChromaDB** as a local vector database, and uses the **Google Gemini API** for generating grounded answers.
+A local Retrieval-Augmented Generation (RAG) chatbot designed to answer user questions using a laptop catalog database. This application utilizes **ChromaDB** as a local vector database, **Sentence-Transformers** for generating local embeddings, and **Google Gemini** (or OpenRouter) for generating grounded, factual responses.
 
 ## Features
-- **Strict Grounding**: Refuses to answer out-of-scope or hallucinated queries by replying: `"I don't know from the available info."`
-- **Domain Relevance**: Rapid filtering out of non-coffee, non-brewing, or unrelated machine model queries.
-- **Local Vectors**: Uses local sentence-transformers embeddings (`all-MiniLM-L6-v2`) cached locally to create ChromaDB indices.
-- **Gemini RAG**: Generates answers grounded solely in the retrieved context using `gemini-1.5-flash`.
-- **Interactive UI**: A rich, coffee-themed Streamlit application with adjustable parameters (Top K, Distance Threshold) and visibility into the retrieved chunks.
-- **Evaluation suite**: Includes a 15-question test set (10 in-scope, 5 out-of-scope) to verify RAG grounding accuracy.
+- **Local Embeddings & Vector Store**: Converts laptop specifications into vector embeddings using the local model `all-MiniLM-L6-v2` and indexes them in a persistent **ChromaDB** instance.
+- **Grounded Responses**: Feeds retrieved laptop specs as context to the LLM (Gemini or OpenRouter), with strict instructions to prevent hallucinations.
+- **Guardrails & Distance Check**: Automatically refuses out-of-scope or unrelated queries (e.g., "What are the rules of chess?") by returning: `"I don't know from the available info."` if the L2 distance similarity score is too poor.
+- **Local Fallback**: Includes a robust error-handling fallback that returns the best matching laptop specs locally if there are network or API configuration errors.
+- **Interactive UI**: A sleek, dark-themed Streamlit dashboard showing:
+  - An interactive search/question engine.
+  - Direct database ingestion controller.
+  - Configurable retrieval parameters (Top K selection).
+  - Predefined suggestion questions.
+  - Snapshot viewer of the underlying CSV catalog dataset.
 
-## Files
-- `app.py` - Coffee-themed Streamlit chatbot interface.
-- `chatbot_rag.py` - Core RAG backend (retrieval, grounding threshold, Gemini API configuration).
-- `prepare_index.py` - Parses the `corpus/` files, chunks them (~500 tokens with ~50 overlap), and stores them in ChromaDB.
-- `evaluate.py` - Runs the 15-question test suite, prints results, and saves them to `results.csv`.
-- `test_questions.json` - Evaluation questions (10 in-scope, 5 out-of-scope).
-- `corpus/` - Knowledge base folder containing:
-  - `spec_sheet.txt` - Technical specs.
-  - `user_manual.txt` - Setup, dialing-in, frothing, and cleaning procedures.
-  - `faq.txt` - Frequently asked questions.
-  - `reviews.txt` - 18 realistic customer reviews (mixed sentiment).
-- `requirements.txt` - Python package list.
+---
 
-## Setup Instructions
+## File Structure
+- [app.py](file:///c:/Users/lenovo/OneDrive/Desktop/python100/assingnment/app.py) - Streamlit user interface and dashboard styling.
+- [rag.py](file:///c:/Users/lenovo/OneDrive/Desktop/python100/assingnment/rag.py) - RAG orchestration (similarity thresholding, LLM invocation, fallback routing).
+- [vector_store.py](file:///c:/Users/lenovo/OneDrive/Desktop/python100/assingnment/vector_store.py) - Connection helper and local SentenceTransformer embedding settings.
+- [ingest.py](file:///c:/Users/lenovo/OneDrive/Desktop/python100/assingnment/ingest.py) - Parses `laptops_cleaned.csv` and populates the vector store database.
+- `laptops_cleaned.csv` - The source dataset containing clean specifications for various laptops.
+- [test_rag_pipeline.py](file:///c:/Users/lenovo/OneDrive/Desktop/python100/assingnment/test_rag_pipeline.py) - Quick terminal test suite to verify pipeline functionality.
+- [requirements.txt](file:///c:/Users/lenovo/OneDrive/Desktop/python100/assingnment/requirements.txt) - List of Python dependencies.
+- [.gitignore](file:///c:/Users/lenovo/OneDrive/Desktop/python100/assingnment/.gitignore) - Prevents database cache, virtual environments, and `.env` files from leaking.
 
-1. **Activate Virtual Environment** (recommended) and install the dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+---
 
-2. **Configure environment variables**:
-   Create a `.env` file in the root directory:
-   ```env
-   GEMINI_API_KEY=your_google_gemini_api_key_here
-   ```
+## Setup & Running Instructions
 
-3. **Build the local vector index**:
-   ```bash
-   python prepare_index.py
-   ```
+### 1. Install Dependencies
+Make sure you have Python installed, then install the package requirements:
+```bash
+pip install -r requirements.txt
+```
 
-4. **Run the interactive Streamlit chatbot**:
-   ```bash
-   streamlit run app.py
-   ```
+### 2. Configure Environment Variables
+Create a file named `.env` in the root of the project and add your API key:
+```env
+GEMINI_API_KEY=your_gemini_api_key_or_openrouter_key
+```
 
-5. **Run the evaluation script**:
-   ```bash
-   python evaluate.py
-   ```
+### 3. Ingest the Data
+Build the local vector index by embedding the CSV file:
+```bash
+python ingest.py
+```
 
-   This will verify RAG performance, output details of the 15-question test set, and write metrics to `results.csv`.
+### 4. Run the Chatbot
+Start the Streamlit application:
+```bash
+python -m streamlit run app.py
+```
+
+### 5. Run the Test Pipeline (Optional)
+Run the test script to verify query retrieval and response generation in the terminal:
+```bash
+python test_rag_pipeline.py
+```
